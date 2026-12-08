@@ -508,7 +508,7 @@ final class Diag
     {
         $s = 'Tools AI MCP и file-extract';
         $o = ($this->installed)('shef.toolsaiassistant') ? $this->opts('shef.toolsaiassistant') : [];
-        // agent_coworkurl — страница установки и покупки, не сервер; адрес сервера — agent_mcpurl
+        // agent_mcppage — страница установки и покупки, не сервер; адрес сервера — agent_mcpurl
         $raw = trim((string)($o['agent_mcpurl'] ?? ''));
         $version = '';
         if ($raw === '') {

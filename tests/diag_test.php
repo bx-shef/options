@@ -126,7 +126,7 @@ $opts = [
         'API_embedbaseurl' => 'http://127.0.0.1:8080/v1', 'API_embedmodel' => 'bge-m3',
         'API_lightmodel' => $secret,
     ],
-    'shef.toolsaiassistant' => ['agent_coworkurl' => 'https://landing.example/agent.html', 'agent_mcpurl' => 'https://mcp.portal.ru/mcp?key=zzz'],
+    'shef.toolsaiassistant' => ['agent_mcppage' => 'https://landing.example/agent.html', 'agent_mcpurl' => 'https://mcp.portal.ru/mcp?key=zzz'],
 ];
 $calls = [];
 $diag = new Diag(
