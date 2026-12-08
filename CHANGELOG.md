@@ -2,6 +2,7 @@
 
 ## Не выпущено
 
+* Диагностика (`tools/diag.php` 1.3.0, формат JSON 2): MCP-сервер называется Tools AI MCP («MCP для Битрикс24», решение владельца 2026-12-08; имя shef.cowork отдано чату-помощнику — отдельный продукт). Ключ MCP в целях выкатки (`Diag::TARGETS`, файл `--targets`) — `shef.toolsai-mcp` (код лицензии MCP) вместо `shef.cowork`; файл целей со старым ключом надо поправить, иначе `shef.cowork` попадёт в «обновить» как модуль. JSON: `data.mcp` и `data.mcpLicense` вместо `data.cowork` и `data.coworkLicense`; методы `Diag::mcpLicense()` и `Diag::mcpLevel()` вместо `coworkLicense()` и `coworkLevel()`. В тексте отчёта — раздел «Tools AI MCP и file-extract» и строка «Tools AI MCP» в «Лицензиях». Опция помощника `SYS_mcp_license` прежняя.
 * Исправление (#45): `new Pid('')` и имя группы с `..` бросают `InvalidArgumentException` с понятным текстом, а не кладут замок в каталог библиотеки или выше. Раньше такое имя молча создавало файл-сироту. Тест `tests/pid_test.php`
 * Пункт меню пользователя «[SH] Правки ядра» (`Ui\Menu::getList()`) ведёт на страницу отчёта shef.haschangefiles `/bitrix/admin/shef_haschangefiles_list.php`, а не на удалённую `/local/admin/utils/has-change-files.php`.
 * Из меню пользователя (`Ui\Menu::getList()`) убраны три пункта на несуществующие страницы: «[SH] Тестирование звонков», «[SH] Дубликаты по товарам», «[SH] Нумераторы для документов».

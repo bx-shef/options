@@ -93,7 +93,7 @@ composer require bxshef/options
      php ~/diag.php --root=/home/bitrix/www --json > ~/diag.json
      ```
 3. Куда смотреть: последняя строка «ПУТЬ ОБНОВЛЕНИЯ», строки `FAIL` и `WARN`, раздел «Лицензии»
-   (shef.toolsai и shef.cowork отдельно: режим, срок, дни).
+   (shef.toolsai и Tools AI MCP отдельно: режим, срок, дни).
 4. Владельцу — оба файла: `diag.txt` и `diag.json`.
 
 Код выхода 2 — не найден корень сайта (укажите `--root=`), запуск от root или файл `--targets` не читается.
@@ -130,7 +130,7 @@ php diag.php [--json] [--no-network] [--root=/home/bitrix/www] [--mcp-dir=…] [
 
 * окружение: PHP, main, редакция, пользователь процесса, корень сайта, портал в git;
 * модули `shef.*` из `bitrix/modules` и `local/modules`: установлен, версия и дата файлов;
-* shef.cowork и file-extract: адрес MCP-сервера из помощника, версия по `/health`, `MCP_IMAGE`,
+* Tools AI MCP и file-extract: адрес MCP-сервера из помощника, версия по `/health`, `MCP_IMAGE`,
   `FILE_EXTRACT_URL`, `FILE_EXTRACT_TAG` из `.env` MCP;
 * направления shef.toolsai: провайдер, модель, адрес, ключ — по `Config` shef.toolsai (пресеты,
   наследование от «Текст»); свои сервисы лёгкой модели и эмбеддингов — `/health` и версия;
@@ -140,10 +140,12 @@ php diag.php [--json] [--no-network] [--root=/home/bitrix/www] [--mcp-dir=…] [
 * выкатка: что на целевой версии, что обновить, что не проверено, строка «ПУТЬ ОБНОВЛЕНИЯ».
 
 Цели по умолчанию — выкатка 10.11.2026 (`Diag::TARGETS`); другие — файлом
-`{"release": "2026-12-01", "targets": {"shef.toolsai": "1.95.0", "shef.cowork": "1.12.0"}}`.
+`{"release": "2026-12-01", "targets": {"shef.toolsai": "1.95.0", "shef.toolsai-mcp": "1.12.0"}}`.
+Ключ MCP-сервера Tools AI MCP в целях — `shef.toolsai-mcp` (код его лицензии), версия сверяется
+с `/health` сервера.
 
 JSON для машинной обработки — ключ `data` (меняется только вместе с `format`): `modules`,
-`cowork`, `directions`, `license`, `js`, `cron`, `agents`, `core`, `rollout` (`route`: `none`,
+`mcp`, `mcpLicense`, `directions`, `license`, `js`, `cron`, `agents`, `core`, `rollout` (`route`: `none`,
 `modules`, `mcp`, `modules+mcp`, `fresh`, `unknown`; `method`: `git`, `sync`, `cp`; `behind`,
 `done`, `unknown`, `release`, `targets`). `sections` — те же строки, что в тексте. Код выхода 0;
 2 — не найден корень сайта, цели не читаются или запуск от root без `--allow-root`.

@@ -8,7 +8,7 @@ declare(strict_types=1);
  * Что держит: секреты (ключи направлений, .env MCP) не попадают ни в текст, ни в JSON; адрес — без
  * логина и параметров; локальный адрес отличается от внешнего; направление берёт общий адрес и ключ,
  * если своего нет; версия модуля из install/version.php; /bitrix/js против install/js (#336);
- * версия shef.cowork по /health; путь обновления по целям выкатки.
+ * версия Tools AI MCP по /health; путь обновления по целям выкатки.
  */
 
 $root = dirname(__DIR__);
@@ -49,11 +49,11 @@ Check::same('пресет без адреса — имя пресета, клю�
 $d = Diag::direction(['api_baseurl' => 'http://asr:8000/v1', 'api_apikey' => 'A', 'api_webapikey' => 'W'], 'web');
 Check::same('поиск в интернете — без адреса, свой ключ', [$d['url'], $d['key'], $d['local']], ['', true, false]);
 Check::same('короткие и служебные значения не вычищаются', Diag::redact('installed: true, port 3000', ['true', '3000', 'Y']), 'installed: true, port 3000');
-Check::same('неизвестная версия — «не проверено», не «отстаёт»', Diag::rollout(['shef.options' => '3.9.0', 'shef.toolsai' => '1.91.0', 'shef.cowork' => null], ['shef.options' => '3.9.0', 'shef.toolsai' => '1.91.0', 'shef.cowork' => '1.11.0'], true, false), ['path' => 'не определён: модули на целевых, не проверено — shef.cowork', 'route' => 'unknown', 'method' => 'sync', 'behind' => [], 'done' => ['shef.options 3.9.0', 'shef.toolsai 1.91.0'], 'unknown' => ['shef.cowork — версия не проверена, цель 1.11.0']]);
+Check::same('неизвестная версия — «не проверено», не «отстаёт»', Diag::rollout(['shef.options' => '3.9.0', 'shef.toolsai' => '1.91.0', 'shef.toolsai-mcp' => null], ['shef.options' => '3.9.0', 'shef.toolsai' => '1.91.0', 'shef.toolsai-mcp' => '1.11.0'], true, false), ['path' => 'не определён: модули на целевых, не проверено — shef.toolsai-mcp', 'route' => 'unknown', 'method' => 'sync', 'behind' => [], 'done' => ['shef.options 3.9.0', 'shef.toolsai 1.91.0'], 'unknown' => ['shef.toolsai-mcp — версия не проверена, цель 1.11.0']]);
 Check::same('коды пути: none / fresh / modules+mcp, способ git/cp', [
     Diag::rollout(['shef.toolsai' => '2.0.0'], ['shef.toolsai' => '1.91.0'], false, false)['route'],
     Diag::rollout(['shef.options' => '3.9.0'], ['shef.toolsai' => '1.91.0'], false, false)['route'],
-    Diag::rollout(['shef.toolsai' => '1.0.0', 'shef.cowork' => '1.0.0'], ['shef.toolsai' => '1.91.0', 'shef.cowork' => '1.11.0'], false, true)['route'],
+    Diag::rollout(['shef.toolsai' => '1.0.0', 'shef.toolsai-mcp' => '1.0.0'], ['shef.toolsai' => '1.91.0', 'shef.toolsai-mcp' => '1.11.0'], false, true)['route'],
     Diag::rollout(['shef.toolsai' => '1.0.0'], ['shef.toolsai' => '1.91.0'], false, true)['method'],
     Diag::rollout(['shef.toolsai' => '1.0.0'], ['shef.toolsai' => '1.91.0'], false, false)['method'],
 ], ['none', 'fresh', 'modules+mcp', 'git', 'cp']);
@@ -71,26 +71,26 @@ Check::same('--targets: свои цели и метка выкатки', Diag::l
 file_put_contents($tf, '{"targets":{"shef.toolsai":"1.95; rm"}}');
 Check::same('--targets: мусор в версии — отказ', Diag::loadTargets($tf), null);
 unlink($tf);
-$t = ['shef.options' => '3.9.0', 'shef.toolsai' => '1.91.0', 'shef.cowork' => '1.11.0'];
-Check::same('всё на цели', Diag::rollout(['shef.options' => '3.9.0', 'shef.toolsai' => '1.91.1', 'shef.cowork' => '1.11.0'], $t, true, false)['path'], 'обновление не нужно: всё на целевых версиях');
+$t = ['shef.options' => '3.9.0', 'shef.toolsai' => '1.91.0', 'shef.toolsai-mcp' => '1.11.0'];
+Check::same('всё на цели', Diag::rollout(['shef.options' => '3.9.0', 'shef.toolsai' => '1.91.1', 'shef.toolsai-mcp' => '1.11.0'], $t, true, false)['path'], 'обновление не нужно: всё на целевых версиях');
 Check::same('нет toolsai — новая установка', str_starts_with(Diag::rollout([], $t, false, false)['path'], 'новая установка'), true);
-$r = Diag::rollout(['shef.options' => '3.8.0', 'shef.toolsai' => '1.91.0', 'shef.cowork' => '1.7.3'], $t, true, false);
-Check::same('отстают модули и MCP', [str_starts_with($r['path'], 'модули и MCP: файлы модулей поверх, затем php bitrix.php shef:modules:sync'), $r['behind']], [true, ['shef.options 3.8.0 → 3.9.0', 'shef.cowork 1.7.3 → 1.11.0']]);
-Check::same('только MCP', Diag::rollout(['shef.options' => '3.9.0', 'shef.toolsai' => '1.91.0', 'shef.cowork' => ''], $t, true, true)['path'], 'только MCP (make в /home/bitrix/mcp)');
+$r = Diag::rollout(['shef.options' => '3.8.0', 'shef.toolsai' => '1.91.0', 'shef.toolsai-mcp' => '1.7.3'], $t, true, false);
+Check::same('отстают модули и MCP', [str_starts_with($r['path'], 'модули и MCP: файлы модулей поверх, затем php bitrix.php shef:modules:sync'), $r['behind']], [true, ['shef.options 3.8.0 → 3.9.0', 'shef.toolsai-mcp 1.7.3 → 1.11.0']]);
+Check::same('только MCP', Diag::rollout(['shef.options' => '3.9.0', 'shef.toolsai' => '1.91.0', 'shef.toolsai-mcp' => ''], $t, true, true)['path'], 'только MCP (make в /home/bitrix/mcp)');
 Check::same('портал в git', str_contains(Diag::rollout(['shef.options' => '3.8.0', 'shef.toolsai' => '1.9.0'], $t, true, true)['path'], 'tools/layout.php'), true);
 
 $now = 1_800_000_000;
 $mu = 'https://p.ru/mcp-ai/mcp';
 $lic = static fn (string $status, ?int $exp, string $server = 'https://p.ru/mcp-ai/mcp'): string => (string)json_encode(['status' => $status, 'expiresAt' => $exp, 'server' => $server]);
-Check::same('лицензия shef.cowork: действует, срок и дни', Diag::coworkLicense($lic('active', $now + 10 * 86400), $now, $mu), ['status' => 'active', 'expiresAt' => $now + 10 * 86400, 'daysLeft' => 10, 'otherServer' => false]);
-Check::same('лицензия shef.cowork: нет записи или пустой статус — null', [Diag::coworkLicense('', $now, $mu), Diag::coworkLicense('{"status":"активна"}', $now, $mu)], [null, null]);
-Check::same('лицензия shef.cowork: статус без мусора, истёкшая — 0 дней', [Diag::coworkLicense($lic('expired<x>', $now - 86400 * 5), $now, $mu)['status'], Diag::coworkLicense($lic('expired', $now - 86400 * 5), $now, $mu)['daysLeft']], ['expiredx', 0]);
-Check::same('лицензия shef.cowork: запись другого сервера', Diag::coworkLicense($lic('active', null, 'https://old.ru/mcp'), $now, $mu)['otherServer'], true);
-Check::same('лицензия shef.cowork: тот же сервер без /mcp', Diag::coworkLicense($lic('active', null, 'https://p.ru/mcp-ai'), $now, $mu)['otherServer'], false);
-$lv = static fn (string $status, ?int $exp, string $server = 'https://p.ru/mcp-ai/mcp'): string => Diag::coworkLevel(Diag::coworkLicense($lic($status, $exp, $server), $now, $mu), $now);
-Check::same('уровни лицензии shef.cowork', [
+Check::same('лицензия Tools AI MCP: действует, срок и дни', Diag::mcpLicense($lic('active', $now + 10 * 86400), $now, $mu), ['status' => 'active', 'expiresAt' => $now + 10 * 86400, 'daysLeft' => 10, 'otherServer' => false]);
+Check::same('лицензия Tools AI MCP: нет записи или пустой статус — null', [Diag::mcpLicense('', $now, $mu), Diag::mcpLicense('{"status":"активна"}', $now, $mu)], [null, null]);
+Check::same('лицензия Tools AI MCP: статус без мусора, истёкшая — 0 дней', [Diag::mcpLicense($lic('expired<x>', $now - 86400 * 5), $now, $mu)['status'], Diag::mcpLicense($lic('expired', $now - 86400 * 5), $now, $mu)['daysLeft']], ['expiredx', 0]);
+Check::same('лицензия Tools AI MCP: запись другого сервера', Diag::mcpLicense($lic('active', null, 'https://old.ru/mcp'), $now, $mu)['otherServer'], true);
+Check::same('лицензия Tools AI MCP: тот же сервер без /mcp', Diag::mcpLicense($lic('active', null, 'https://p.ru/mcp-ai'), $now, $mu)['otherServer'], false);
+$lv = static fn (string $status, ?int $exp, string $server = 'https://p.ru/mcp-ai/mcp'): string => Diag::mcpLevel(Diag::mcpLicense($lic($status, $exp, $server), $now, $mu), $now);
+Check::same('уровни лицензии Tools AI MCP', [
     $lv('active', null), $lv('active', $now + 90 * 86400), $lv('active', $now + 10 * 86400), $lv('active', $now - 60),
-    $lv('expired', null), $lv('unconfigured', null), $lv('active', null, 'https://old.ru/mcp'), Diag::coworkLevel(null, $now),
+    $lv('expired', null), $lv('unconfigured', null), $lv('active', null, 'https://old.ru/mcp'), Diag::mcpLevel(null, $now),
 ], ['OK', 'OK', 'WARN', 'FAIL', 'FAIL', 'INFO', 'WARN', 'WARN']);
 Check::group('отчёт по порталу-заглушке');
 $p = sys_get_temp_dir().'/shef-diag-'.getmypid();
@@ -153,9 +153,9 @@ foreach ([$secret, json_encode($secret), 'regtoken-SECRET', 'endpoint-token-xyz'
     Check::same('секрета нет в JSON: '.$s, str_contains($json, $s), false);
 }
 $doc = json_decode($json, true);
-Check::same('JSON разбирается, формат 1', $doc['format'] ?? null, 1);
-Check::same('cowork: версия по /health', $doc['data']['cowork']['version'] ?? null, '1.11.0');
-Check::same('cowork: адрес без ключа', $doc['data']['cowork']['url'] ?? null, 'https://mcp.portal.ru/mcp');
+Check::same('JSON разбирается, формат 2', $doc['format'] ?? null, 2);
+Check::same('mcp: версия по /health', $doc['data']['mcp']['version'] ?? null, '1.11.0');
+Check::same('mcp: адрес без ключа', $doc['data']['mcp']['url'] ?? null, 'https://mcp.portal.ru/mcp');
 Check::same('ключ текста — задан', $doc['data']['directions']['llm']['key'] ?? null, true);
 Check::same('образ MCP из .env', $doc['data']['mcpEnv']['MCP_IMAGE'] ?? null, 'ghcr.io/bx-shef/toolsai-mcp:1.7.3');
 Check::same('локальные эмбеддинги проверены', [in_array('http://127.0.0.1:8080/v1/models', $calls, true), $doc['data']['directions']['embed']['health'] ?? null], [true, 401]);
@@ -172,13 +172,13 @@ Check::same('лёгкая на общем адресе — сервис не о�
 Check::same('уровни: лёгкая на «Текст» — WARN, свой сервис эмбеддингов — INFO', [str_contains($text, "WARN  Лёгкая модель"), str_contains($text, "INFO  Эмбеддинги")], [true, true]);
 Check::same('модуль только файлами — не в выкатке как установленный', in_array('shef.toolsaieval — → 1.16.0', $doc['data']['rollout']['behind'] ?? [], true), true);
 Check::same('JSON: версия скрипта и цели выкатки', [$doc['version'] ?? null, $doc['data']['rollout']['release'] ?? null, $doc['data']['rollout']['route'] ?? null], [Diag::VERSION, Diag::RELEASE, 'modules']);
-Check::same('лицензия shef.cowork без записи — строка «срок неизвестен»', str_contains($text, 'shef.cowork (MCP)') && str_contains($text, 'срок неизвестен'), true);
+Check::same('лицензия Tools AI MCP без записи — строка «срок неизвестен»', preg_match('/WARN  Tools AI MCP +срок неизвестен/u', $text), 1);
 Check::same('в тексте «ключ задан»', str_contains($text, 'ключ задан'), true);
 
 $noNet = new Diag($www, static fn (string $id): array => $opts[$id] ?? [], static fn (string $id): bool => $id === 'shef.toolsaiassistant');
 Check::same('--no-network: /health не вызывается', str_contains($noNet->collect()->text(), 'не проверялось (--no-network)'), true);
 $noNetDoc = json_decode($noNet->json(), true);
-Check::same('--no-network: shef.cowork «не проверено», не в «обновить»', [$noNetDoc['data']['rollout']['unknown'] ?? null, (bool)array_filter($noNetDoc['data']['rollout']['behind'] ?? [], static fn (string $l): bool => str_starts_with($l, 'shef.cowork'))], [['shef.cowork — версия не проверена, цель 1.11.0'], false]);
+Check::same('--no-network: Tools AI MCP «не проверено», не в «обновить»', [$noNetDoc['data']['rollout']['unknown'] ?? null, (bool)array_filter($noNetDoc['data']['rollout']['behind'] ?? [], static fn (string $l): bool => str_starts_with($l, 'shef.toolsai-mcp'))], [['shef.toolsai-mcp — версия не проверена, цель 1.11.0'], false]);
 $d = Diag::direction(['api_llmbaseurl' => 'https://api.deepseek.com/v1/', 'api_llmapikey' => 'T', 'api_assistantbaseurl' => 'https://API.deepseek.com/v1'], 'assistant');
 Check::same('свой адрес, совпадающий с «Текст», — ключ наследуется', [$d['key'], $d['keyFrom']], [true, 'как у «Текст»']);
 

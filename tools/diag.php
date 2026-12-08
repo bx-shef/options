@@ -18,7 +18,7 @@ declare(strict_types=1);
  * Второй способ — для портала без shef.options: файл самодостаточный, его можно скопировать куда
  * угодно. Запуск — от пользователя веб-сервера (на BitrixVM — bitrix), без sudo.
  *
- * Выводит: окружение (PHP, Битрикс), модули shef.* (установлен, версия и дата файлов), shef.cowork
+ * Выводит: окружение (PHP, Битрикс), модули shef.* (установлен, версия и дата файлов), Tools AI MCP
  * (адрес и версия по /health, образ из .env MCP), file-extract, направления shef.toolsai (провайдер,
  * модель, адрес, ключ — только «задан / не задан»), локальные модели и их ответ, лицензию,
  * совпадение /bitrix/js с install/js модулей (toolsai-assistant#336), права на запись, агенты и
@@ -37,10 +37,10 @@ namespace Shef\Options\Tools;
 
 final class Diag
 {
-    public const FORMAT = 1;
+    public const FORMAT = 2;
 
     /** Версия скрипта: отличает старые копии у клиентов. */
-    public const VERSION = '1.2.0';
+    public const VERSION = '1.3.0';
 
     /** Выкатка, к которой относятся TARGETS. */
     public const RELEASE = '2026-11-10';
@@ -66,7 +66,7 @@ final class Diag
         'shef.toolsaiassistant' => '1.95.1',
         'shef.toolsaimemory' => '0.4.0',
         'shef.toolsaiannounce' => '1.15.4',
-        'shef.cowork' => '1.11.0',
+        'shef.toolsai-mcp' => '1.11.0',
     ];
 
     /** Направления shef.toolsai: подпись => префикс настроек API_<префикс>*. */
@@ -329,7 +329,7 @@ final class Diag
             $path = 'обновление не нужно: всё на целевых версиях';
             $route = 'none';
         } else {
-            $mcp = (bool)array_filter($behind, static fn (string $l): bool => str_starts_with($l, 'shef.cowork '));
+            $mcp = (bool)array_filter($behind, static fn (string $l): bool => str_starts_with($l, 'shef.toolsai-mcp '));
             $modules = count($behind) - ($mcp ? 1 : 0) > 0;
             $how = $git ? 'портал в git — модули через репозиторий и деплой, раскладка tools/layout.php'
                 : ($syncCommand ? 'файлы модулей поверх, затем php bitrix.php shef:modules:sync' : 'файлы модулей поверх (cp), затем «Обновить»; shef.options — первым');
@@ -447,14 +447,14 @@ final class Diag
     {
         $this->environment();
         $versions = $this->modules();
-        $cowork = $this->cowork();
+        $mcp = $this->mcp();
         $this->directions();
         $this->license();
         $jsOk = $this->js();
         $this->writable();
         $cron = $this->agents();
         $this->core();
-        $versions['shef.cowork'] = $cowork === '' ? null : $cowork; // не проверено — не «отстаёт»
+        $versions['shef.toolsai-mcp'] = $mcp === '' ? null : $mcp; // не проверено — не «отстаёт»
         $this->rolloutSection($versions, $jsOk, $cron);
 
         return $this;
@@ -503,10 +503,10 @@ final class Diag
         return $versions;
     }
 
-    /** @return string версия shef.cowork по /health ('' — неизвестна) */
-    private function cowork(): string
+    /** @return string версия Tools AI MCP по /health ('' — неизвестна) */
+    private function mcp(): string
     {
-        $s = 'shef.cowork и file-extract';
+        $s = 'Tools AI MCP и file-extract';
         $o = ($this->installed)('shef.toolsaiassistant') ? $this->opts('shef.toolsaiassistant') : [];
         // agent_coworkurl — страница установки и покупки, не сервер; адрес сервера — agent_mcpurl
         $raw = trim((string)($o['agent_mcpurl'] ?? ''));
@@ -520,7 +520,7 @@ final class Diag
             $version = is_array($health) && is_string($health['version'] ?? null) ? substr((string)preg_replace('/[^0-9A-Za-z.+-]/', '', $health['version']), 0, 32) : '';
             $this->row($s, $code === 200 ? 'OK' : 'WARN', '/health', $code === 200 ? 'версия '.($version ?: '?').(is_bool($health['ready'] ?? null) ? ', ready '.($health['ready'] ? 'true' : 'false') : '') : ($code === 0 ? $body : 'HTTP '.$code));
         }
-        $this->data['cowork'] = ['url' => self::cleanUrl($raw), 'version' => $version];
+        $this->data['mcp'] = ['url' => self::cleanUrl($raw), 'version' => $version];
 
         $env = $this->mcpDir !== '' ? $this->mcpDir.'/.env' : '';
         if ($env === '' || !is_readable($env)) {
@@ -624,13 +624,13 @@ final class Diag
     }
 
     /**
-     * Лицензия shef.cowork (MCP-приложение) из опции SYS_mcp_license помощника — запись
+     * Лицензия Tools AI MCP из опции SYS_mcp_license помощника — запись
      * LicenseMeta::remember(): {status, expiresAt, server} по _meta.license ответа сервера.
      * null — записи нет (сервер срока не сообщает или ответа ещё не было).
      *
      * @return array{status: string, expiresAt: ?int, daysLeft: ?int, otherServer: bool}|null
      */
-    public static function coworkLicense(string $raw, int $now, string $mcpUrl): ?array
+    public static function mcpLicense(string $raw, int $now, string $mcpUrl): ?array
     {
         $doc = json_decode($raw, true);
         $status = is_array($doc) && is_string($doc['status'] ?? null) ? substr((string)preg_replace('/[^a-z_-]/i', '', $doc['status']), 0, 30) : '';
@@ -650,8 +650,8 @@ final class Diag
         ];
     }
 
-    /** Уровень строки лицензии shef.cowork. */
-    public static function coworkLevel(?array $c, int $now): string
+    /** Уровень строки лицензии Tools AI MCP. */
+    public static function mcpLevel(?array $c, int $now): string
     {
         if ($c === null || $c['otherServer']) {
             return 'WARN';
@@ -691,25 +691,25 @@ final class Diag
             }
         }
         if (!($this->installed)('shef.toolsaiassistant')) {
-            $this->row($s, 'INFO', 'shef.cowork (MCP)', 'не читается: помощник не установлен');
-            $this->data['coworkLicense'] = null;
+            $this->row($s, 'INFO', 'Tools AI MCP', 'не читается: помощник не установлен');
+            $this->data['mcpLicense'] = null;
             return;
         }
         $o = $this->opts('shef.toolsaiassistant');
         $mcp = trim((string)($o['agent_mcpurl'] ?? ''));
         $now = time();
-        $c = self::coworkLicense((string)($o['sys_mcp_license'] ?? ''), $now, $mcp);
-        $this->data['coworkLicense'] = $c;
+        $c = self::mcpLicense((string)($o['sys_mcp_license'] ?? ''), $now, $mcp);
+        $this->data['mcpLicense'] = $c;
         if ($mcp === '') {
-            $this->row($s, 'INFO', 'shef.cowork (MCP)', 'MCP-сервер в помощнике не задан');
+            $this->row($s, 'INFO', 'Tools AI MCP', 'MCP-сервер в помощнике не задан');
             return;
         }
         if ($c === null) {
-            $this->row($s, 'WARN', 'shef.cowork (MCP)', 'срок неизвестен: сервер его не сообщает (лицензирование выключено или сервер старше 1.7.0) или помощник ещё не обращался к серверу');
+            $this->row($s, 'WARN', 'Tools AI MCP', 'срок неизвестен: сервер его не сообщает (лицензирование выключено или сервер старше 1.7.0) или помощник ещё не обращался к серверу');
             return;
         }
         $expired = $c['expiresAt'] !== null && $c['expiresAt'] <= $now;
-        $this->row($s, self::coworkLevel($c, $now), 'shef.cowork (MCP)', $c['status']
+        $this->row($s, self::mcpLevel($c, $now), 'Tools AI MCP', $c['status']
             .($c['expiresAt'] !== null ? ', до '.date('d.m.Y', $c['expiresAt']).($expired ? ' — срок истёк' : ', осталось дней: '.$c['daysLeft']) : ($c['status'] === 'active' ? ', без срока' : ''))
             .($c['otherServer'] ? ' — запись другого MCP-сервера, не текущего' : ''));
     }
